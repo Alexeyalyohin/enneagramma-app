@@ -17,6 +17,8 @@ import { useRouter } from 'next/navigation'
 import { apiGet, apiPost } from '@/lib/fetch-api'
 import { readTestAttribution } from './attribution'
 import { readTestStartReason } from './start-reason'
+import { TEST_GOALS, answerMilestoneGoals } from './goals'
+import { reportTestGoal } from './goal-transport'
 import type { MatrixSnapshot, TestProgress } from '@/lib/test-engine'
 import type { PublicNextStep as NextStep } from './public-protocol'
 import {
@@ -121,6 +123,8 @@ export function useTestSession(): UseTestSessionResult {
     }
 
     setSessionId(result.data.session_id)
+    reportTestGoal(result.data.session_id, TEST_GOALS.start)
+    if (readTestStartReason(window.location.search)) reportTestGoal(result.data.session_id, TEST_GOALS.retest)
     setStep(result.data.next)
     setProgress(result.data.progress)
     setMatrix(result.data.matrix)
@@ -242,6 +246,9 @@ export function useTestSession(): UseTestSessionResult {
         }
 
         const newHistory = [...history, prevEntry]
+        for (const goal of answerMilestoneGoals(progress.answered, result.data.progress.answered)) {
+          reportTestGoal(sessionId, goal)
+        }
         setHistory(newHistory)
         setStep(result.data.next)
         setProgress(result.data.progress)
@@ -287,6 +294,7 @@ export function useTestSession(): UseTestSessionResult {
         return
       }
       saveLastTestResult({ sessionId: result.data.session_id, type: result.data.type })
+      reportTestGoal(result.data.session_id, TEST_GOALS.completed)
       clearTestState()
       router.push(result.data.result_url)
     })

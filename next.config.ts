@@ -41,6 +41,14 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Content-Security-Policy", value: FRAME_ANCESTORS_CSP }],
       },
       {
+        source: "/test/analytics",
+        headers: [
+          { key: "Content-Security-Policy", value: FRAME_ANCESTORS_CSP },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+      {
         source: "/test/result/:path*",
         headers: [{ key: "Content-Security-Policy", value: FRAME_ANCESTORS_CSP }],
       },

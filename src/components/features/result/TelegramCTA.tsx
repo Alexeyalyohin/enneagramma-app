@@ -23,6 +23,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { toast } from '@/components/ui/toast'
 import { apiPost } from '@/lib/fetch-api'
+import { TEST_GOALS } from '@/lib/test/goals'
+import { reportTestGoal } from '@/lib/test/goal-transport'
 
 interface TelegramStartResponse {
   bot_deep_link: string
@@ -68,6 +70,7 @@ export function TelegramCTA({ sessionId, selectedType }: TelegramCTAProps) {
       }
 
       const href = result.data.bot_deep_link
+      reportTestGoal(sessionId, TEST_GOALS.telegram)
       if (popup && !popup.closed) {
         try {
           const link = popup.document.createElement('a')
