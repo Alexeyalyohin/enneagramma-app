@@ -61,6 +61,18 @@ async function main() {
   const success = client()
   assert.equal((await updateRecoveredPassword(success, 'valid-password', 'valid-password')).success, true)
   assert.deepEqual(success.calls.map(x => x[0]), ['user', 'rpc', 'update', 'signout'])
+  const configExports = {}
+  const configSource = fs.readFileSync(require('node:path').join(__dirname, '../next.config.ts'), 'utf8')
+  vm.runInNewContext(ts.transpileModule(configSource, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText,
+    { exports: configExports })
+  const authHeaders = new Map()
+  for (const rule of await configExports.default.headers()) {
+    if (['/:path*', '/auth/:path*'].includes(rule.source)) {
+      for (const header of rule.headers) authHeaders.set(header.key, header.value)
+    }
+  }
+  assert.equal(authHeaders.get('Referrer-Policy'), 'no-referrer', 'Auth header must override the global policy')
+  assert.equal(authHeaders.get('Cache-Control'), 'private, no-store')
   console.log('Password recovery: invalid/expired links, owner authorization, password validation, retry and success passed')
 }
 main().catch(error => { console.error(error); process.exitCode = 1 })
