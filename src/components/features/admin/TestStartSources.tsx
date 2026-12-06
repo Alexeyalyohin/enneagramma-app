@@ -12,6 +12,9 @@ export function TestStartSources({ sources }: TestStartSourcesProps) {
         <p className="mt-1 text-xs text-muted-foreground">
           «Без метки» включает старты без utm_source и старты до начала сбора меток.
         </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Разбивка построена по событиям старта. Их число может отличаться от числа сессий, если событие не было записано.
+        </p>
       </div>
       <dl className="divide-y divide-border">
         {sources.map(({ source, count }) => (
