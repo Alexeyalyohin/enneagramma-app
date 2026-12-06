@@ -10,6 +10,7 @@ import { toast } from '@/components/ui/toast'
 import { apiGet } from '@/lib/fetch-api'
 import type { TestResultData } from '@/lib/result/types'
 import { clearLastTestResult, clearTestState } from '@/lib/test/storage'
+import { RETEST_URL } from '@/lib/test/start-reason'
 import { AlternativeTypeSwitch } from './AlternativeTypeSwitch'
 import { ConfidenceBadge } from './ConfidenceBadge'
 import { ResultSkeleton } from './ResultSkeleton'
@@ -183,7 +184,7 @@ export function ResultScreen({ sessionId }: ResultScreenProps) {
             Скопировать ссылку
           </Button>
           <Button
-            render={<Link href="/test" onNavigate={resetTest} />}
+            render={<Link href={RETEST_URL} onNavigate={resetTest} />}
             nativeButton={false}
             variant="outline"
             size="lg"

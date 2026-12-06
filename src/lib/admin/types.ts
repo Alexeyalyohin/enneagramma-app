@@ -8,7 +8,8 @@ export type TestFunnelStepKey =
   | 'test_question_15_answered'
   | 'test_completed'
 
-export type FunnelStepKey = TestFunnelStepKey | EventType
+// retest_started is a report metric derived from test_started metadata, not a DB event type.
+export type FunnelStepKey = TestFunnelStepKey | EventType | 'retest_started'
 
 export interface FunnelStep {
   key: FunnelStepKey

@@ -16,6 +16,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { apiGet, apiPost } from '@/lib/fetch-api'
 import { readTestAttribution } from './attribution'
+import { readTestStartReason } from './start-reason'
 import type { MatrixSnapshot, TestProgress } from '@/lib/test-engine'
 import type { PublicNextStep as NextStep } from './public-protocol'
 import {
@@ -109,7 +110,10 @@ export function useTestSession(): UseTestSessionResult {
     clearTestState()
 
     const utm = await readTestAttribution()
-    const result = await apiPost<SessionResponse>('/api/test/session', { utm })
+    const result = await apiPost<SessionResponse>('/api/test/session', {
+      utm,
+      start_reason: readTestStartReason(window.location.search),
+    })
     if (!result.ok) {
       setFatalMessage(result.error.message)
       setPhase('fatal')

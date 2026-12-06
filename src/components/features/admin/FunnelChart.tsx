@@ -7,6 +7,7 @@ const STEP_LABELS: Partial<Record<FunnelStepKey, string>> = {
   test_question_5_answered: 'Ответили на 5-й вопрос',
   test_question_15_answered: 'Ответили на 15-й вопрос',
   test_completed: 'Завершили тест',
+  retest_started: 'Повторные старты',
   lead_captured: 'Оставили контакт',
   result_viewed: 'Просмотры результата',
   telegram_cta_clicked: 'Клики по кнопке Telegram',

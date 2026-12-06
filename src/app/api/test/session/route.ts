@@ -10,6 +10,7 @@ import { RATE_LIMITS, enforceRateLimit } from '@/lib/rate-limit'
 import { createServiceClient } from '@/lib/supabase/service'
 import { recordEvent } from '@/lib/events'
 import { cleanTestAttribution } from '@/lib/test/attribution'
+import { RETEST_START_REASON } from '@/lib/test/start-reason'
 import { toApiErrorResponse } from '@/lib/errors'
 import { logError } from '@/lib/logger'
 import { TEST_VERSION, buildProgress, computeNextStep } from '@/lib/test-engine'
@@ -18,7 +19,10 @@ import { compatibilityMatrix, publicNextStep } from '@/lib/test/public-protocol'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-const bodySchema = z.object({ utm: z.unknown().optional() })
+const bodySchema = z.object({
+  utm: z.unknown().optional(),
+  start_reason: z.literal(RETEST_START_REASON).optional(),
+})
 
 export async function POST(request: NextRequest) {
   const limited = enforceRateLimit(request, 'test-session-create', RATE_LIMITS.testSessionCreate)
@@ -49,7 +53,10 @@ export async function POST(request: NextRequest) {
     await recordEvent(supabase, {
       eventType: 'test_started',
       sessionId: data.id,
-      metadata: cleanTestAttribution(parsed.data.utm),
+      metadata: {
+        ...cleanTestAttribution(parsed.data.utm),
+        ...(parsed.data.start_reason ? { start_reason: parsed.data.start_reason } : {}),
+      },
     })
 
     return apiSuccess(

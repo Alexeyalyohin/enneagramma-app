@@ -18,7 +18,7 @@ function load(file) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText
   vm.runInNewContext(source, {
-    exports, Date, Request, Response, console, process,
+    exports, Date, Request, Response, URLSearchParams, console, process,
     require(name) {
       if (mocks.has(name)) return mocks.get(name)
       if (!name.startsWith('.') && !name.startsWith('@/')) return require(name)
@@ -31,6 +31,11 @@ function load(file) {
 
 const engine = load('src/lib/test-engine/index.ts')
 const protocol = load('src/lib/test/public-protocol.ts')
+const startReason = load('src/lib/test/start-reason.ts')
+assert.equal(startReason.readTestStartReason('?retest=1&utm_source=telegram'), 'result_retest')
+assert.equal(startReason.readTestStartReason('?utm_source=telegram'), undefined)
+assert.equal(startReason.readTestStartReason('?retest=false'), undefined)
+assert.equal(startReason.readTestStartReason('?retest=anything'), undefined)
 const neutral = () => plain(protocol.compatibilityMatrix())
 function checkPublic(step, output) {
   assert.equal(Object.hasOwn(output, 'axis'), false)
@@ -88,7 +93,8 @@ async function checkRoutes() {
   } }
   mocks.set('@/lib/supabase/service', { createServiceClient: () => db })
   mocks.set('@/lib/rate-limit', { RATE_LIMITS: { test: 60, testSessionCreate: 10 }, enforceRateLimit: () => null })
-  mocks.set('@/lib/events', { recordEvent: async () => {} })
+  const recordedEvents = []
+  mocks.set('@/lib/events', { recordEvent: async (_, event) => { recordedEvents.push(event) } })
   mocks.set('@/lib/logger', { logError() {}, logWarn() {}, logInfo() {} })
   const create = load('src/app/api/test/session/route.ts')
   const answer = load('src/app/api/test/answer/route.ts')
@@ -98,6 +104,9 @@ async function checkRoutes() {
   })
   let response = await create.POST(request({}))
   assert.equal(response.status, 201)
+  assert.equal(recordedEvents.length, 1)
+  assert.equal(recordedEvents[0].eventType, 'test_started')
+  assert.equal(recordedEvents[0].metadata.start_reason, undefined)
   let payload = (await response.json()).data
   checkPublic(engine.computeNextStep([]), payload.next)
   assert.deepEqual(payload.matrix, neutral())
@@ -125,7 +134,59 @@ async function checkRoutes() {
   response = await send(protocol.publicQuestionId(next.question_id), 'o_ffffffffffffffff')
   assert.equal(response.status, 422)
   assert.equal(session.answers.length, 1)
+  response = await create.POST(request({ start_reason: 'result_retest', utm: { utm_source: 'Telegram' } }))
+  assert.equal(response.status, 201)
+  assert.equal(recordedEvents.at(-1).metadata.start_reason, 'result_retest')
+  assert.equal(recordedEvents.at(-1).metadata.utm_source, 'telegram')
+  const eventCount = recordedEvents.length
+  response = await create.POST(request({ start_reason: 'unknown' }))
+  assert.equal(response.status, 400)
+  assert.equal(recordedEvents.length, eventCount, 'Rejected requests must not record a start')
 }
 
-checkRoutes().then(() => console.log('PASS: 9 type paths + balanced path for v1.0/v1.1; unchanged results and labels; opaque IDs; no axes/pairs; neutral scores; real create/answer/restore handlers; legacy keys; backtracking; invalid option rejected'))
+async function checkAdminFunnel() {
+  let deny = false
+  let failRetest = false
+  let queryCount = 0
+  const { AuthError } = load('src/lib/errors.ts')
+  mocks.set('@/lib/auth/admin', { requireAdmin: async () => { if (deny) throw new AuthError() } })
+  mocks.set('@/lib/admin/test-start-sources', { getTestStartSources: async () => [] })
+  mocks.set('@/lib/supabase/service', { createServiceClient: () => ({ from(table) {
+    queryCount++
+    const filters = {}
+    const query = {
+      select() { return query },
+      eq(key, value) { filters[key] = value; return query },
+      gte() { return query },
+      then(resolve, reject) {
+        const retest = filters['metadata->>start_reason'] === 'result_retest'
+        if (retest) assert.equal(filters.event_type, 'test_started')
+        return Promise.resolve({
+          data: table === 'club_subscriptions' ? [] : null,
+          count: table === 'events' ? (retest ? 1 : 10) : 3,
+          error: retest && failRetest ? { code: 'TEST_ERROR' } : null,
+        }).then(resolve, reject)
+      },
+    }
+    return query
+  } }) })
+  const route = load('src/app/api/admin/funnel/route.ts')
+  const request = { nextUrl: new URL('https://example.test/api/admin/funnel?period=7') }
+  let response = await route.GET(request)
+  assert.equal(response.status, 200)
+  const { data } = await response.json()
+  assert.equal(data.steps[0].count, 3, 'Retests remain included in all starts')
+  assert.equal(data.activity.find(x => x.key === 'retest_started').count, 1, 'Only tagged starts count as retests')
+  assert.equal(data.activity.find(x => x.key === 'result_viewed').count, 10)
+  failRetest = true
+  response = await route.GET(request)
+  assert.equal(response.status, 500, 'A failed metric query must not look like zero retests')
+  deny = true
+  const previousQueries = queryCount
+  response = await route.GET(request)
+  assert.equal(response.status, 401)
+  assert.equal(queryCount, previousQueries, 'Unauthenticated requests cannot query metrics')
+}
+
+checkRoutes().then(checkAdminFunnel).then(() => console.log('PASS: 9 type paths + balanced path for v1.0/v1.1; unchanged results and labels; opaque IDs; neutral scores; real create/answer/restore handlers; backtracking; retest validation/metadata; owner-only retest counts; failed metrics are not reported as zero'))
   .catch(error => { console.error(error); process.exitCode = 1 })

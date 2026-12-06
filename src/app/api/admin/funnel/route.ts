@@ -15,6 +15,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { toApiErrorResponse } from '@/lib/errors'
 import { logError } from '@/lib/logger'
 import { getTestStartSources } from '@/lib/admin/test-start-sources'
+import { RETEST_START_REASON } from '@/lib/test/start-reason'
 import type { EventType } from '@/types/domain'
 import type { ServiceClient } from '@/lib/supabase/types'
 import type { FunnelStep, TestFunnelStepKey } from '@/lib/admin/types'
@@ -68,13 +69,17 @@ async function countTestSessions(
 async function countEvents(
   client: ServiceClient,
   eventType: EventType,
-  sinceIso: string
+  sinceIso: string,
+  startReason?: typeof RETEST_START_REASON,
 ): Promise<number> {
-  const { count, error } = await client
+  let query = client
     .from('events')
     .select('id', { count: 'exact', head: true })
     .eq('event_type', eventType)
     .gte('created_at', sinceIso)
+
+  if (startReason) query = query.eq('metadata->>start_reason', startReason)
+  const { count, error } = await query
 
   if (error) throw error
   return count ?? 0
@@ -109,13 +114,14 @@ export async function GET(request: NextRequest) {
 
     const supabase = createServiceClient()
 
-    const [chainCounts, activity, testStartSources] = await Promise.all([
+    const [chainCounts, activity, testStartSources, retestStarts] = await Promise.all([
       Promise.all(TEST_STEPS.map((step) => countTestSessions(supabase, step, sinceIso))),
       Promise.all(ACTIVITY_EVENTS.map(async (key) => ({ key, count: await countEvents(supabase, key, sinceIso) }))),
       getTestStartSources(supabase, sinceIso, new Date(now).toISOString()).catch((error: unknown) => {
         logError('api.admin.funnel.sources_failed', {}, error)
         return null
       }),
+      countEvents(supabase, 'test_started', sinceIso, RETEST_START_REASON),
     ])
 
     const steps: FunnelStep[] = TEST_STEPS.map((key, index) => {
@@ -139,7 +145,7 @@ export async function GET(request: NextRequest) {
     return apiSuccess({
       period_days: periodDays,
       steps,
-      activity,
+      activity: [{ key: 'retest_started', count: retestStarts }, ...activity],
       test_start_sources: testStartSources,
       mrr_kopecks: mrrKopecks,
       active_clubs: activeSubscriptions?.length ?? 0,
