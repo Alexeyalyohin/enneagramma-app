@@ -15,9 +15,17 @@ import { toApiErrorResponse } from '@/lib/errors'
 import { logError } from '@/lib/logger'
 import { TEST_VERSION, buildProgress, computeNextStep } from '@/lib/test-engine'
 import { compatibilityMatrix, publicNextStep } from '@/lib/test/public-protocol'
+import { browserOwnerForNewSession, setBrowserOwnerCookie } from '@/lib/test/browser-owner'
+import type { Database } from '@/types/database'
+import type { SupabaseClient } from '@supabase/supabase-js'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+
+// Local contract from the pending owner migration; generated DB types stay unchanged.
+type OwnedSessionDatabase = Database & { public: { Tables: { test_sessions: {
+  Insert: { browser_owner_hash?: string | null }
+} } } }
 
 const bodySchema = z.object({
   utm: z.unknown().optional(),
@@ -38,15 +46,23 @@ export async function POST(request: NextRequest) {
     }
 
     const supabase = createServiceClient()
+    const owner = browserOwnerForNewSession(request)
+    // The pending ownership migration adds this optional insert field. Never return it.
+    const sessionRecord = {
+      version: TEST_VERSION, answers: [], status: 'in_progress',
+      ...(owner ? { browser_owner_hash: owner.hash } : {}),
+    }
 
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as SupabaseClient<OwnedSessionDatabase>)
       .from('test_sessions')
-      .insert({ version: TEST_VERSION, answers: [], status: 'in_progress' })
+      .insert(sessionRecord)
       .select('id')
       .single()
 
     if (error || !data) {
-      logError('api.test.session.insert_failed', { pg_code: error?.code }, error)
+      logError('api.test.session.insert_failed', {
+        pg_code: error?.code && /^[A-Z0-9]{5}$/.test(error.code) ? error.code : 'unknown',
+      })
       return apiError(500, ERROR_CODES.SESSION_CREATE_FAILED, 'Не удалось создать сессию')
     }
 
@@ -59,7 +75,7 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    return apiSuccess(
+    const response = apiSuccess(
       {
         session_id: data.id,
         version: TEST_VERSION,
@@ -70,8 +86,11 @@ export async function POST(request: NextRequest) {
         progress: buildProgress([]),
         matrix: compatibilityMatrix(),
       },
-      201
+      201,
+      { 'Cache-Control': 'private, no-store' }
     )
+    if (owner) setBrowserOwnerCookie(response, owner)
+    return response
   } catch (error) {
     return toApiErrorResponse(error, 'api.test.session.failed')
   }

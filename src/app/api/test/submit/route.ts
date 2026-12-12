@@ -125,15 +125,11 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    // Сессия уже привязана к лиду (человек проходит тест повторно, будучи лидом) —
-    // применяем правило уверенности. Для анонимной сессии это сделает /api/leads/capture.
+    // Re-read the latest linked completion under the lead lock. A delayed hook
+    // must not persist the older result computed by this particular request.
     if (session.lead_id) {
       try {
-        await applyTypeToLead(supabase, session.lead_id, {
-          type: result.type,
-          wing: result.wing,
-          confidence: result.confidence,
-        })
+        await applyTypeToLead(supabase, session.lead_id)
       } catch (error) {
         // Тип в лиде — вторичен по отношению к самому результату теста:
         // не даём этой ошибке съесть успешный submit.
