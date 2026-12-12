@@ -11,12 +11,11 @@ import { RATE_LIMITS, enforceRateLimit } from '@/lib/rate-limit'
 import { createServiceClient } from '@/lib/supabase/service'
 import { recordEvent } from '@/lib/events'
 import { toApiErrorResponse } from '@/lib/errors'
-import { logError } from '@/lib/logger'
 import { zPhoneRu, zTelegramUsername } from '@/lib/phone'
 import { hasIssueOn, optionalField } from '@/lib/validation'
 import { resolveLead } from '@/lib/leads/identity'
-import { applyTypeToLead } from '@/lib/leads/type-assignment'
-import { parseTestResult } from '@/lib/test-engine'
+import { attachTestSessionToLead } from '@/lib/leads/type-assignment'
+import { readBrowserOwnerForRequest } from '@/lib/test/browser-owner'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -81,37 +80,11 @@ export async function POST(request: NextRequest) {
     const lead = resolved.lead
     let typeApplied = false
 
-    // Привязка сессии теста к лиду + перенос типа по правилу уверенности.
+    // Bind and refresh atomically; an existing association cannot be moved.
     if (input.session_id) {
-      const { data: session, error: sessionError } = await supabase
-        .from('test_sessions')
-        .select('id, status, result, lead_id')
-        .eq('id', input.session_id)
-        .maybeSingle()
-
-      if (sessionError) {
-        logError('api.leads.capture.session_select_failed', { session_id: input.session_id }, sessionError)
-      } else if (session) {
-        if (session.lead_id !== lead.id) {
-          const { error: linkError } = await supabase
-            .from('test_sessions')
-            .update({ lead_id: lead.id })
-            .eq('id', session.id)
-          if (linkError) {
-            logError('api.leads.capture.session_link_failed', { session_id: session.id, lead_id: lead.id }, linkError)
-          }
-        }
-
-        const result = parseTestResult(session.result)
-        if (session.status === 'completed' && result) {
-          const outcome = await applyTypeToLead(supabase, lead.id, {
-            type: result.type,
-            wing: result.wing,
-            confidence: result.confidence,
-          })
-          typeApplied = outcome.applied
-        }
-      }
+      const outcome = await attachTestSessionToLead(supabase, lead.id, input.session_id, resolved.created,
+        readBrowserOwnerForRequest(request)?.hash ?? null)
+      typeApplied = outcome.applied
     }
 
     await recordEvent(supabase, {
