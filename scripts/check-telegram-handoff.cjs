@@ -86,6 +86,15 @@ async function main() {
       await check(request(), 503)
     }
     env.CHATPLACE_HANDOFF_SECRET = secret
+    env.TELEGRAM_RESULT_HANDOFF_ENABLED = '0'
+    for (const badFlag of ['', '0', 'true', 'auto-generated-stub-for-build']) {
+      env.CHATPLACE_CALLBACKS_ONLY_ENABLED = badFlag
+      await check(request(), 503)
+    }
+    env.CHATPLACE_CALLBACKS_ONLY_ENABLED = '1'
+    env.CHATPLACE_HANDOFF_SECRET = 'build-stub'
+    await check(request(), 503)
+    env.CHATPLACE_HANDOFF_SECRET = secret
     for (const auth of ['', 'Basic abc', `Bearer ${'c'.repeat(64)}`, `Bearer ${secret}extra`]) {
       await check(request('not-json', { authorization: auth }), 401)
     }
@@ -105,6 +114,8 @@ async function main() {
     await check(new Request(streamedRequest.url, { method: 'POST', headers: streamedRequest.headers, body: stream, duplex: 'half' }), 413)
     assert.equal(cancelled, true)
     assert.deepEqual(await check(request(), 200, true), { data: { session_id: session, selected_type: 6 } })
+    // The existing full-integration gate continues to permit callbacks too.
+    env.CHATPLACE_CALLBACKS_ONLY_ENABLED = '0'; env.TELEGRAM_RESULT_HANDOFF_ENABLED = '1'
     assert.deepEqual(await check(request(), 200, true), { data: { session_id: session, selected_type: 6 } })
     await check(request(JSON.stringify({ ...payload, client_id: other })), 409, true)
     for (const nextMode of ['error', 'throw', 'bad-response']) {

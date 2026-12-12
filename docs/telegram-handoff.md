@@ -148,9 +148,22 @@ callback remain separate acceptance gates.
 
 `POST /api/integrations/chatplace/claim` is unavailable unless both conditions hold:
 
-- `TELEGRAM_RESULT_HANDOFF_ENABLED` is exactly `1`.
+- Either `TELEGRAM_RESULT_HANDOFF_ENABLED` or the narrower
+  `CHATPLACE_CALLBACKS_ONLY_ENABLED` is exactly `1`.
 - `CHATPLACE_HANDOFF_SECRET` is a dedicated 32-byte random value encoded as
   64 lowercase hex characters. Missing values and platform build stubs fail closed.
+
+`CHATPLACE_CALLBACKS_ONLY_ENABLED=1` enables the two authenticated callback
+handlers only. With `TELEGRAM_RESULT_HANDOFF_ENABLED` unset or `0`, browser-owner
+cookies, owned handoff issuance and referral registration remain disabled. This
+permits private callback acceptance before public consent/device rollout. It does
+not bypass the bearer check, input validation, consent checks or RPC protections.
+It permits both existing callback routes, including claim writes for a valid issued
+code; therefore setting it and placing its dedicated secret require a reviewed
+operator action. A callback-only pilot is not authorization for positive claims.
+The original full-integration gate continues to work as before. To disable all
+callbacks, both flags must be unset/`0`; to disable public issuance, the original
+full-integration flag must remain unset/`0`.
 
 No secret was generated or configured by this change. Do not reuse the Supabase
 service key, a bot token, the ChatPlace project API key or the cron secret.
