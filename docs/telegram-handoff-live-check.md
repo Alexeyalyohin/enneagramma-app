@@ -2,11 +2,15 @@
 
 Status on 2026-12-12: the owner applied the eight-migration atomic package to
 production; independent catalog/privilege and legacy-test compatibility readbacks
-pass. Public issuance and the ChatPlace bot flow remain unconnected. Updated
-application code has not been published; authenticated PostgREST/callback and
-the consent/copy/device acceptance gates remain pending.
+pass. The gated application was subsequently published through PR #17 at master
+42399ace0e36f669adfe3a1ad3da7cdde8060734. Runtime checks confirm the private
+integration is unavailable and ordinary test completion still works. Public
+issuance and the ChatPlace bot flow remain unconnected; authenticated
+PostgREST/callback and the consent/copy/device acceptance gates remain pending.
 
 ## Read-only observations
+
+These are initial pre-release observations; later deployment readbacks follow below.
 
 - Chrome project: `Проект alexey.alyohin85`; settings list the intended account
   `@Enneagramma_one_bot`. The existing connector independently reports that bot.
@@ -416,3 +420,71 @@ statistics; it was not silently deleted.
 This verifies the production schema/ACL and an ordinary completed-test path,
 not every user flow, browser/mobile behavior, actual production RPC through
 PostgREST, new application deployment or authenticated ChatPlace callback.
+
+## Gated application release, 2026-12-12
+
+The current master was still 96c822a. Local history was merged with it; one
+session-route type-contract conflict was resolved while verifying that the
+resulting Git tree was exactly unchanged. Windows Git push failed in its
+MSYS/credential-manager helper. The authorized GitHub connector published the
+51 reviewed text blobs as one commit, and the remote tree exactly matched local
+tree c1e4a52d3f02b291defb1510b08203a266fe2754. No authentication settings changed.
+
+Eleven focused real-handler/adapter/SQL checks, full ESLint and npm audit (zero
+findings) passed. The previous successful TypeScript/build/protocol and native
+minimal/full-schema cases apply to the unchanged application/SQL sources. No
+public UI/copy/static-link or dependency/lockfile diff was present. PGlite 0.6.3
+was installed as an optional sibling test tool, not an app dependency.
+
+[PR #17](https://github.com/Alexeyalyohin/enneagramma-app/pull/17) passed all three
+preview checks, was merged with exact expected head/base SHAs and produced master
+42399ace0e36f669adfe3a1ad3da7cdde8060734. All three master checks and RelaxDev
+subsequently reported success; the owning RelaxDev project UI changed to Active.
+The existing five unrelated missing-variable warnings were not edited.
+
+Both production private endpoints now return 503/PROVIDER_UNAVAILABLE for empty
+unauthenticated JSON, with private,no-store and noindex,nofollow headers. This
+confirms the integration remains unavailable, not an authenticated acceptance.
+One synthetic v1.1 public-API session, tagged qa_release_20261212, then completed
+22 answer steps, submit/repeat-submit and public result read (26 requests), with
+stable repeat result, no browser-owner cookie and no owner-hash field in responses.
+No contacts, consent, Telegram command or provider call was submitted. This adds
+one marked QA session to statistics in addition to the earlier migration smoke.
+
+No callback/provider credentials or environment flags were set. No public handoff
+was connected, no bot message/copy changed and no new monitor/schedule created.
+Rollback remains the previous 96c822a app with the compatible schema additions
+retained; do not roll back by dropping production tables or replaying initial SQL.
+
+## Admin-only read diagnostics contract (next acceptance step)
+
+GET /api/admin/integrations/chatplace/diagnostics reuses requireAdmin, followed
+by the existing admin rate limit. It accepts no probe identifiers or credentials
+from the caller. The server calls only three existing read-only RPCs on fixed
+control identifiers: get_telegram_current_result, select_lead_test_result and
+read_telegram_link_registration_work. Each must return an empty array, with a
+five-second RPC deadline. No write RPC or external provider is called.
+
+An owner receives only {ok, checks:[{rpc,ok}]} inside the normal data envelope:
+HTTP200 if all three checks pass, HTTP503 for failed/unexpected RPC replies.
+At the route, unauthenticated/forbidden sessions retain the existing401/403 contract;
+the existing admin proxy can reject either before the route with403. Unexpected
+authorization/setup failures return a generic500. All outcomes are private/no-store
+and noindex/nofollow. Raw database rows/errors, identity, code hashes, credentials
+and environment values never appear in replies or logs. This endpoint neither
+changes authentication nor enables public handoff/ownership cookies. It permits
+production PostgREST acceptance through the existing owner's session without
+issuing another service credential or coupling a read check to public activation.
+
+Run the local acceptance with PGlite installed in the isolated tools folder:
+`NODE_PATH=../postgres-concurrency/node_modules node scripts/check-admin-chatplace-diagnostics.cjs`.
+It executes the actual handler and the three migrated SQL functions and checks
+the proxy's early403 privacy headers. No hosted database or provider is used.
+The RPC timeout follows the official Supabase [abortSignal documentation](https://supabase.com/docs/reference/javascript/using-modifiers-abortsignal).
+Context7 was not available in this session; the installed Next.js route-handler
+guide and the official Supabase reference were used.
+
+After deployment, open the endpoint in the existing owner's authenticated browser
+session. A403 proves only the access boundary; a200 with three true checks proves
+the hosted read RPC path. Neither proves claim/write callbacks, provider lifecycle,
+consent, iframe/mobile cookies or readiness to activate public linking.
