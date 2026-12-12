@@ -83,6 +83,15 @@ async function main() {
     })
     let response = await create.POST(request())
     assert.equal(response.status, 201); assert.equal(response.headers.get('set-cookie'), null)
+    env.CHATPLACE_CALLBACKS_ONLY_ENABLED = '1'; env.CHATPLACE_HANDOFF_SECRET = 'b'.repeat(64)
+    response = await create.POST(request())
+    assert.equal(response.status, 201); assert.equal(response.headers.get('set-cookie'), null)
+    const callbackSession = (await response.json()).data.session_id
+    assert.equal((await db.query('SELECT browser_owner_hash FROM public.test_sessions WHERE id=$1', [callbackSession])).rows[0].browser_owner_hash, null)
+    assert.equal(await issueOwnedTelegramHandoff(client, request(`${BROWSER_OWNER_COOKIE}=${'c'.repeat(43)}`), {
+      sessionId: callbackSession, selectedType: 3, consent152fz: true, consentVersion: 'test-policy-v1',
+    }), null)
+    assert.equal(issueCalls, 0, 'Callback-only enablement must never reach browser handoff issuance SQL')
     env.TELEGRAM_RESULT_HANDOFF_ENABLED = '1'; env.CHATPLACE_HANDOFF_SECRET = 'build-stub'
     response = await create.POST(request())
     assert.equal(response.headers.get('set-cookie'), null)

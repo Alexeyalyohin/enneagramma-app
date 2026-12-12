@@ -4,7 +4,7 @@ import { apiError } from '@/lib/api-response'
 import { safeEqual } from '@/lib/signing'
 import { enforceRateLimit } from '@/lib/rate-limit'
 import { logError } from '@/lib/logger'
-import { getChatplaceHandoffSecret } from '@/lib/leads/chatplace-config'
+import { getChatplaceCallbackSecret } from '@/lib/leads/chatplace-config'
 
 export const chatplaceIdentityShape = {
   client_id: z.uuid(),
@@ -42,7 +42,7 @@ export async function handleChatplaceRequest<T>(
   request: Request, scope: 'claim' | 'mytype', schema: z.ZodType<T>, run: (body: T) => Promise<NextResponse>
 ): Promise<NextResponse> {
   async function handle() {
-    const secret = getChatplaceHandoffSecret()
+    const secret = getChatplaceCallbackSecret()
     if (!secret) {
       return apiError(503, 'PROVIDER_UNAVAILABLE', 'Integration unavailable')
     }

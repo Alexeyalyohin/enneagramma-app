@@ -84,6 +84,8 @@ async function main() {
       await check(request(JSON.stringify(bad)), 400)
     }
     await check(request(' '.repeat(2049)), 413)
+    env.TELEGRAM_RESULT_HANDOFF_ENABLED = '0'
+    env.CHATPLACE_CALLBACKS_ONLY_ENABLED = '1'
     const first = await check(request(), 200, true)
     assert.equal(first.data.session_id, uuid(1)); assert.equal(first.data.selected_type, 6)
     assert.equal(typeof first.data.completed_at, 'string')

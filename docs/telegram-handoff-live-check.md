@@ -5,8 +5,10 @@ production; independent catalog/privilege and legacy-test compatibility readback
 pass. The gated application was subsequently published through PR #17 at master
 42399ace0e36f669adfe3a1ad3da7cdde8060734. Runtime checks confirm the private
 integration is unavailable and ordinary test completion still works. Public
-issuance and the ChatPlace bot flow remain unconnected; authenticated
-PostgREST/callback and the consent/copy/device acceptance gates remain pending.
+issuance and the ChatPlace bot flow remain unconnected. PR18 subsequently added
+owner-only read diagnostics at master69c0989: the owner's real authenticated browser
+returned all three RPC checks true. Authenticated callback and the consent/copy/device
+acceptance gates remain pending.
 
 ## Read-only observations
 
@@ -488,3 +490,45 @@ After deployment, open the endpoint in the existing owner's authenticated browse
 session. A403 proves only the access boundary; a200 with three true checks proves
 the hosted read RPC path. Neither proves claim/write callbacks, provider lifecycle,
 consent, iframe/mobile cookies or readiness to activate public linking.
+
+## Callback-only acceptance boundary
+
+The existing full-integration flag also gates new browser-owner cookies. A private
+callback pilot must not turn it on incidentally. The narrower
+`CHATPLACE_CALLBACKS_ONLY_ENABLED=1` permits the same two private handlers with the
+same dedicated secret, while `TELEGRAM_RESULT_HANDOFF_ENABLED` remains unset/`0`.
+No flag or secret is set by deploying this code. Missing/invalid secrets and flags
+still fail closed. Browser ownership, issuance and referral creation continue to
+require the original full-integration gate.
+
+Local acceptance executes real claim/Mytype handlers and migrated SQL: callback-only
+auth rejects wrong bearers before DB access; valid synthetic claims/retries and
+current-result reads succeed. Invalid flag/secret configurations stay unavailable.
+The existing session handler creates no owner cookie/hash in callback-only mode,
+and the owned issuer returns null before any issuance SQL. The original full gate
+continues to permit callbacks and ownership as before.
+
+### Next live pilot for review — not yet authorized or executed
+
+1. Owner approves a dedicated temporary callback secret between the operator and
+   the existing app only. It is not a Supabase, Telegram or ChatPlace API key.
+   No secret value is pasted into chat or reports, and no existing key is reused.
+2. Owner places the secret manually in RelaxDev as `CHATPLACE_HANDOFF_SECRET`
+   and in the ignored private operator file. Set only
+   `CHATPLACE_CALLBACKS_ONLY_ENABLED=1`; retain original full gate unset/`0`.
+   Deploy/restart and verify the resulting version before dispatch.
+3. Operator dispatches at most five fixed direct HTTPS requests, no redirects or
+   retries: missing/wrong bearer ->401; authenticated malformed claim ->400;
+   authenticated invalid identity ->400; authenticated Mytype for the fixed
+   nil-UUID control identity ->404. No positive claim or issuance is included.
+   All replies must remain private/no-store and noindex/nofollow. Raw responses,
+   credentials and identities are not logged. A surprising reply stops the pilot.
+4. No ChatPlace flow, company secret or provider API call is changed in this pilot.
+   No test/contact/consent is submitted and no bot message is sent. This verifies
+   direct authenticated app HTTP handling, not ChatPlace-origin delivery or writes.
+5. Owner disables the narrower flag and removes the temporary secret after the
+   pilot; verify503 with both callbacks unavailable. Public linking remains off.
+
+This proposal creates no credential, new access, live callback invocation or task
+schedule. Hosted positive claims, real ChatPlace delivery and public activation
+require separate scope and acceptance after this bounded check.
