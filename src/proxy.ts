@@ -26,18 +26,26 @@ import { updateSession, withSessionCookies } from '@/lib/supabase/middleware'
 export async function proxy(request: NextRequest) {
   const { response, isAdmin } = await updateSession(request)
   const { pathname } = request.nextUrl
+  // The proxy can deny this request before its route adds privacy headers.
+  const diagnosticResponse = (result: NextResponse) => {
+    if (pathname === '/api/admin/integrations/chatplace/diagnostics') {
+      result.headers.set('Cache-Control', 'private, no-store')
+      result.headers.set('X-Robots-Tag', 'noindex, nofollow')
+    }
+    return result
+  }
 
   if (pathname.startsWith('/api/admin')) {
     if (!isAdmin) {
-      return withSessionCookies(
+      return diagnosticResponse(withSessionCookies(
         response,
         NextResponse.json(
           { error: { code: 'FORBIDDEN', message: 'Доступ только для владельца' } },
           { status: 403 }
         )
-      )
+      ))
     }
-    return response
+    return diagnosticResponse(response)
   }
 
   if (pathname.startsWith('/admin')) {
