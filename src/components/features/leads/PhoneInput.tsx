@@ -28,12 +28,14 @@ interface PhoneInputProps {
   onBlur?: () => void
   disabled?: boolean
   ariaInvalid?: boolean
+  ariaDescribedBy?: string
+  required?: boolean
   autoFocus?: boolean
 }
 
 /** Маскированное поле телефона `+7 (___) ___-__-__` (Чертёж.md, БЛОК 4). */
 export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function PhoneInput(
-  { id, value, onChange, onBlur, disabled, ariaInvalid, autoFocus },
+  { id, value, onChange, onBlur, disabled, ariaInvalid, ariaDescribedBy, required, autoFocus },
   ref
 ) {
   return (
@@ -48,6 +50,8 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
       value={value}
       disabled={disabled}
       aria-invalid={ariaInvalid}
+      aria-describedby={ariaDescribedBy}
+      required={required}
       onBlur={onBlur}
       onChange={(event) => onChange(formatRuPhoneDisplay(event.target.value))}
     />
