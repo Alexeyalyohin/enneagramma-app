@@ -15,15 +15,17 @@ const TIERS: Array<{ value: WaitlistTier; label: string; hint: string }> = [
 ]
 
 interface TierSelectorProps {
+  labelledBy: string
   value: WaitlistTier
   onChange: (value: WaitlistTier) => void
   disabled?: boolean
 }
 
 /** Выбор тарифа листа ожидания (Чертёж.md, БЛОК 4 «Экран: Лист ожидания»). */
-export function TierSelector({ value, onChange, disabled }: TierSelectorProps) {
+export function TierSelector({ labelledBy, value, onChange, disabled }: TierSelectorProps) {
   return (
     <RadioGroup
+      aria-labelledby={labelledBy}
       value={value}
       onValueChange={(next) => onChange(next as WaitlistTier)}
       disabled={disabled}

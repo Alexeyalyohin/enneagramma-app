@@ -92,12 +92,12 @@ export function WaitlistForm({ onSubmitted }: WaitlistFormProps) {
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
-        <Label>Какой тариф интересен</Label>
+        <p id="waitlist-tier-label" className="text-sm leading-none font-medium">Какой тариф интересен</p>
         <Controller
           control={control}
           name="tier"
           render={({ field }) => (
-            <TierSelector value={field.value} onChange={field.onChange} disabled={submitting} />
+            <TierSelector labelledBy="waitlist-tier-label" value={field.value} onChange={field.onChange} disabled={submitting} />
           )}
         />
       </div>
@@ -110,21 +110,24 @@ export function WaitlistForm({ onSubmitted }: WaitlistFormProps) {
           render={({ field }) => (
             <PhoneInput
               id="waitlist-phone"
+              ref={field.ref}
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}
               disabled={submitting}
               ariaInvalid={Boolean(errors.phone)}
+              ariaDescribedBy={errors.phone ? 'waitlist-phone-error' : undefined}
+              required
             />
           )}
         />
-        {errors.phone && <p className="text-xs text-destructive">{errors.phone.message}</p>}
+        {errors.phone && <p id="waitlist-phone-error" role="alert" className="text-xs text-destructive">{errors.phone.message}</p>}
       </div>
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="waitlist-email">Email (необязательно)</Label>
-        <Input id="waitlist-email" type="email" disabled={submitting} {...register('email')} />
-        {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
+        <Input id="waitlist-email" type="email" disabled={submitting} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'waitlist-email-error' : undefined} {...register('email')} />
+        {errors.email && <p id="waitlist-email-error" role="alert" className="text-xs text-destructive">{errors.email.message}</p>}
       </div>
 
       <div className="flex flex-col gap-1.5">
