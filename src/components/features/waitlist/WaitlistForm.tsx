@@ -31,7 +31,7 @@ const schema = z.object({
     .string()
     .trim()
     .refine((value) => value === '' || EMAIL_REGEX.test(value), { message: 'Некорректный email' }),
-  fullName: z.string().trim().max(120),
+  fullName: z.string().trim().max(120, 'Имя не должно быть длиннее 120 символов'),
   tier: z.enum(WAITLIST_TIERS),
   consent: z.boolean(),
 })
@@ -132,7 +132,8 @@ export function WaitlistForm({ onSubmitted }: WaitlistFormProps) {
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="waitlist-name">Имя (необязательно)</Label>
-        <Input id="waitlist-name" type="text" autoComplete="name" disabled={submitting} {...register('fullName')} />
+        <Input id="waitlist-name" type="text" autoComplete="name" disabled={submitting} aria-invalid={Boolean(errors.fullName)} aria-describedby={errors.fullName ? 'waitlist-name-error' : undefined} {...register('fullName')} />
+        {errors.fullName && <p id="waitlist-name-error" role="alert" className="text-xs text-destructive">{errors.fullName.message}</p>}
       </div>
 
       <div className="flex items-start gap-2">

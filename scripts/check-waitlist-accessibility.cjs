@@ -49,18 +49,22 @@ async function main() {
   byId(clean, 'waitlist-tier-label')
   assert.match(clean, /id="waitlist-tier-label"[^>]*>Какой тариф интересен</)
   assert.equal(phoneRef, expectedPhoneRef, 'Controller ref must reach PhoneInput')
-  for (const field of ['phone', 'email']) {
+  for (const field of ['phone', 'email', 'name']) {
     const tag = byId(clean, 'waitlist-' + field)
     assert.equal(attr(tag, 'aria-invalid'), 'false')
     assert.equal(attr(tag, 'aria-describedby'), undefined)
     assert(!clean.includes(`id="waitlist-${field}-error"`))
   }
   assert.match(byId(clean, 'waitlist-phone'), /\brequired(?:="")?(?:\s|>)/)
-  const validated = await resolver({ ...defaults, email: 'invalid' }, {}, { criteriaMode: 'all', shouldUseNativeValidation: false })
+  const boundary = await resolver({ ...defaults, fullName: 'x'.repeat(120) }, {}, { criteriaMode: 'all', shouldUseNativeValidation: false })
+  assert(!boundary.errors.fullName, 'The existing 120-character name limit must remain inclusive')
+  const validated = await resolver({ ...defaults, email: 'invalid', fullName: 'x'.repeat(121) }, {}, { criteriaMode: 'all', shouldUseNativeValidation: false })
   errors = validated.errors
-  assert(errors.phone && errors.email, 'Use real local schema errors')
+  assert(errors.phone && errors.email && errors.fullName, 'Use real local schema errors')
+  assert.equal(errors.fullName.message, 'Имя не должно быть длиннее 120 символов')
   const invalid = render()
-  for (const field of ['phone', 'email']) {
+  assert(invalid.includes('Имя не должно быть длиннее 120 символов'), 'Render the approved name error')
+  for (const field of ['phone', 'email', 'name']) {
     const tag = byId(invalid, 'waitlist-' + field), id = 'waitlist-' + field + '-error'
     assert.equal(attr(tag, 'aria-invalid'), 'true')
     assert.equal(attr(tag, 'aria-describedby'), id)
@@ -69,7 +73,8 @@ async function main() {
   errors = {}; const recovered = render()
   assert(!recovered.includes('aria-describedby="waitlist-phone-error"'))
   assert(!recovered.includes('aria-describedby="waitlist-email-error"'))
+  assert(!recovered.includes('aria-describedby="waitlist-name-error"'))
   assert.equal(networkCalls, 0)
-  console.log('PASS: named radio group; real schema errors linked to actual phone/email inputs; required phone; Controller ref forwarding; no stale descriptions after recovery; no submit/network')
+  console.log('PASS: named radio group; real schema errors linked to actual phone/email/name inputs; inclusive name limit; required phone; Controller ref forwarding; no stale descriptions after recovery; no submit/network')
 }
 main().catch(error => { console.error(error); process.exitCode = 1 })
