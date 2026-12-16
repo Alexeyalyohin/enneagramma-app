@@ -126,13 +126,13 @@ export function WaitlistForm({ onSubmitted }: WaitlistFormProps) {
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="waitlist-email">Email (необязательно)</Label>
-        <Input id="waitlist-email" type="email" disabled={submitting} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'waitlist-email-error' : undefined} {...register('email')} />
+        <Input id="waitlist-email" type="email" autoComplete="email" disabled={submitting} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'waitlist-email-error' : undefined} {...register('email')} />
         {errors.email && <p id="waitlist-email-error" role="alert" className="text-xs text-destructive">{errors.email.message}</p>}
       </div>
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="waitlist-name">Имя (необязательно)</Label>
-        <Input id="waitlist-name" type="text" disabled={submitting} {...register('fullName')} />
+        <Input id="waitlist-name" type="text" autoComplete="name" disabled={submitting} {...register('fullName')} />
       </div>
 
       <div className="flex items-start gap-2">
