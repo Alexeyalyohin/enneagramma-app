@@ -1,12 +1,9 @@
 /**
  * Локальное сохранение хода теста в `localStorage`.
  *
- * Зачем: контракт бэкенда не даёт роута «восстановить сессию с сервера» —
- * есть только `POST /api/test/session|answer|submit`. F5 посреди теста
- * (edge case 5 из Чертежа) поэтому восстанавливается из локального снимка
- * шага/прогресса/матрицы, а не повторным чтением из БД. Сама сессия и её
- * ответы остаются источником правды на сервере: локальный снимок — лишь
- * зеркало последнего успешного шага для UI.
+ * После F5 сервер восстанавливает текущий шаг по session_id. Локальный
+ * снимок хранит историю «Назад» и последний успешный шаг для сетевого
+ * сбоя; сессия и её ответы остаются источником правды на сервере.
  */
 
 import type { MatrixSnapshot, TestProgress } from '@/lib/test-engine'
@@ -46,7 +43,8 @@ export function loadTestState(): StoredTestState | null {
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<StoredTestState> | null
     if (!parsed || typeof parsed.sessionId !== 'string' || !parsed.step) return null
-    return parsed as StoredTestState
+    // Неполная история не должна ломать экран или терять ID для восстановления.
+    return { ...parsed, history: Array.isArray(parsed.history) ? parsed.history : [] } as StoredTestState
   } catch {
     return null
   }
