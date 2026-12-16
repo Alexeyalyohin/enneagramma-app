@@ -200,7 +200,7 @@ export function ResultScreen({ sessionId }: ResultScreenProps) {
               readOnly
               value={manualResultUrl}
               onFocus={(event) => event.currentTarget.select()}
-              className="rounded-lg border border-border bg-background px-3 py-2 text-foreground"
+              className="rounded-lg border border-muted-foreground bg-background px-3 py-2 text-foreground"
             />
           </label>
         )}

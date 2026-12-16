@@ -29,3 +29,20 @@ requirement. Browser acceptance uses the existing marked QA result and confirms
 the empty control and its focus remain visible. Consent must remain unchecked;
 no Telegram request or new result session is required. Real screen-reader/mobile
 acceptance, Tilda contrast, and a complete runtime style audit remain separate.
+
+## Input and radio follow-up, 2026-12-16
+
+The same measurement now renders the actual shared Input and an unchecked
+RadioGroupItem inside its real RadioGroup context. Both originally failed the
+boundary check at 1.289:1 against the page. Their normal borders now reuse
+muted-foreground too: 6.579:1 on the page, 6.114:1 on cards. The expanded check
+covers 21 combinations. Focus, selected, error, disabled and form behavior remain
+unchanged. No global input/background token is changed.
+
+The shared Input serves login/reset forms, phone/contact fields and waitlist;
+the RadioGroupItem serves the waitlist tier choices. The read-only manual-copy
+fallback on the result page also receives this boundary color by source inspection;
+forcing a clipboard failure is not part of live acceptance. Native visual/focus
+acceptance uses the empty waitlist page without entering contacts, changing tiers,
+checking consent, submitting forms or touching authentication controls. This does
+not establish live coverage of every form state or full WCAG conformance.

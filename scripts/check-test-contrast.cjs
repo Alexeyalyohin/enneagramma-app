@@ -31,12 +31,21 @@ function contrast(front, back) {
 assert.equal(contrast([0, 0, 0], [255, 255, 255]), 21)
 assert.equal(contrast([100, 100, 100], [100, 100, 100]), 1)
 const { Checkbox } = load('src/components/ui/checkbox.tsx')
-const markup = renderToStaticMarkup(React.createElement(Checkbox))
-assert.match(markup, /role="checkbox"/)
-const classes = markup.match(/class="([^"]*)"/)[1].split(/\s+/)
-const borderTokens = classes.filter(name => name.startsWith('border-') && tokens[name.slice(7)])
-assert.equal(borderTokens.length, 1, 'Expected one plain border color on actual unchecked checkbox')
-const border = tokens[borderTokens[0].slice(7)]
+const { Input } = load('src/components/ui/input.tsx')
+const { RadioGroup, RadioGroupItem } = load('src/components/ui/radio-group.tsx')
+const controls = {
+  checkbox: renderToStaticMarkup(React.createElement(Checkbox)),
+  input: renderToStaticMarkup(React.createElement(Input)),
+  'radio-group-item': renderToStaticMarkup(React.createElement(RadioGroup, { defaultValue: 'selected' },
+    React.createElement(RadioGroupItem, { value: 'unchecked' }))),
+}
+function borderColor(markup, slot) {
+  const element = markup.match(new RegExp(`<[^>]*data-slot="${slot}"[^>]*>`))[0]
+  const classes = element.match(/class="([^"]*)"/)[1].split(/\s+/)
+  const borderTokens = classes.filter(name => name.startsWith('border-') && tokens[name.slice(7)])
+  assert.equal(borderTokens.length, 1, `Expected one plain border color on ${slot}`)
+  return tokens[borderTokens[0].slice(7)]
+}
 const surfaces = { background: tokens.background, card: tokens.card,
   telegram: blend(tokens.primary, tokens.background, 0.05) }
 const checks = []
@@ -44,7 +53,9 @@ for (const [surface, background] of Object.entries(surfaces)) {
   for (const token of ['foreground', 'muted-foreground', 'primary']) {
     checks.push({ name: `${token}/${surface}`, ratio: contrast(tokens[token], background), minimum: 4.5 })
   }
-  checks.push({ name: `checkbox-border/${surface}`, ratio: contrast(border, background), minimum: 3 })
+  for (const [slot, markup] of Object.entries(controls)) {
+    checks.push({ name: `${slot}-border/${surface}`, ratio: contrast(borderColor(markup, slot), background), minimum: 3 })
+  }
 }
 checks.push({ name: 'primary-button', ratio: contrast(tokens['primary-foreground'], tokens.primary), minimum: 4.5 })
 checks.push({ name: 'primary-button-hover', ratio: contrast(tokens['primary-foreground'], blend(tokens.primary, tokens.background, 0.8)), minimum: 4.5 })
