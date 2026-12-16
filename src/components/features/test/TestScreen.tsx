@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { LoaderCircle, TriangleAlert } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -31,6 +32,15 @@ export function TestScreen() {
     beginTest,
   } = useTestSession()
 
+  const stepContainer = useRef<HTMLDivElement>(null)
+  const focusStep = phase === 'active' && step
+    ? step.kind === 'ready' ? 'ready' : step.question_id
+    : null
+
+  useEffect(() => {
+    if (focusStep) stepContainer.current?.querySelector<HTMLElement>('[data-step-heading]')?.focus()
+  }, [focusStep])
+
   if (phase === 'loading') {
     return (
       <div className="mx-auto w-full max-w-[640px] px-4 py-8 sm:py-12 lg:max-w-[900px]">
@@ -60,12 +70,12 @@ export function TestScreen() {
   if (!step || !progress) return null
 
   return (
-    <div className="mx-auto flex w-full max-w-[640px] flex-col gap-5 px-4 py-8 sm:py-12">
+    <div ref={stepContainer} className="mx-auto flex w-full max-w-[640px] flex-col gap-5 px-4 py-8 sm:py-12">
       <TestProgress kind={step.kind} progress={progress} />
 
       {step.kind === 'ready' && (
         <div className="flex flex-col items-center gap-4 rounded-xl border border-border bg-card p-6 text-center">
-          <p className="text-lg font-medium">Готово.</p>
+          <h2 data-step-heading tabIndex={-1} className="text-lg font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">Готово.</h2>
           <p className="text-sm text-muted-foreground">Посмотрим, что получилось.</p>
           {submitError && (
             <Alert variant="destructive" className="text-left">

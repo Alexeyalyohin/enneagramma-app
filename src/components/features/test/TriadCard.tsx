@@ -1,7 +1,7 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import type { QuestionOption } from '@/lib/test-engine'
 
 interface TriadCardProps {
@@ -16,9 +16,9 @@ export function TriadCard({ prompt, options, onSelect, disabled = false }: Triad
   return (
     <Card className="p-5 sm:p-6">
       <CardHeader className="px-0 pt-0">
-        <CardTitle className="text-balance text-lg leading-snug font-medium sm:text-xl">
+        <h2 data-step-heading tabIndex={-1} className="text-balance text-lg leading-snug font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:text-xl">
           {prompt}
-        </CardTitle>
+        </h2>
       </CardHeader>
       <CardContent className="flex flex-col gap-3 px-0 pb-0">
         {options.map((option) => (
