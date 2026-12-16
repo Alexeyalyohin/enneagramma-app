@@ -18,7 +18,7 @@ export function PortraitPickCard({ candidates, onPick, disabled = false }: Portr
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <p className="text-lg leading-snug font-medium text-foreground">Последний шаг</p>
+        <h2 data-step-heading tabIndex={-1} className="text-lg leading-snug font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">Последний шаг</h2>
         <p className="text-sm text-muted-foreground">
           Прочитай два описания и отметь то, в котором больше узнаёшь себя.
         </p>
