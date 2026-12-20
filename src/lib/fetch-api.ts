@@ -65,16 +65,17 @@ export async function apiFetch<TData>(
   init?: RequestInit
 ): Promise<ApiResult<TData>> {
   let response: Response;
+  let json: unknown;
   try {
     response = await fetch(input, {
       ...init,
       headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
     });
+    // Соединение может оборваться и после получения заголовков.
+    json = await parseJson(response);
   } catch {
     return { ok: false, error: NETWORK_ERROR, status: 0 };
   }
-
-  const json = await parseJson(response);
 
   if (!response.ok) {
     const error = isErrorPayload(json) ? json.error : UNKNOWN_ERROR;
@@ -91,16 +92,16 @@ export async function apiFetchPaginated<TItem>(
   init?: RequestInit
 ): Promise<ApiPaginatedResult<TItem>> {
   let response: Response;
+  let json: unknown;
   try {
     response = await fetch(input, {
       ...init,
       headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
     });
+    json = await parseJson(response);
   } catch {
     return { ok: false, error: NETWORK_ERROR, status: 0 };
   }
-
-  const json = await parseJson(response);
 
   if (!response.ok) {
     const error = isErrorPayload(json) ? json.error : UNKNOWN_ERROR;

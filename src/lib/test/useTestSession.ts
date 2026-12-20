@@ -163,7 +163,12 @@ export function useTestSession(): UseTestSessionResult {
       // БД — источник правды (Чертёж, US-001: «F5 восстанавливает сессию из
       // БД по session_id»), localStorage — только кэш для офлайн-случая и
       // истории «Назад» (сервер её не хранит, там только линейные ответы).
-      const result = await apiGet<SessionRestoreResponse>(`/api/test/session/${stored.sessionId}`)
+      // Зависший GET не должен бесконечно закрывать доступ к локальному снимку.
+      const controller = new AbortController()
+      const timeout = setTimeout(() => controller.abort(), 15_000)
+      const result = await apiGet<SessionRestoreResponse>(`/api/test/session/${stored.sessionId}`, {
+        signal: controller.signal,
+      }).finally(() => clearTimeout(timeout))
 
       if (result.ok) {
         setSessionId(result.data.session_id)
