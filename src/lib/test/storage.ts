@@ -36,6 +36,14 @@ function isBrowser(): boolean {
   return typeof window !== 'undefined'
 }
 
+function hasSnapshotFields(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false
+  const entry = value as Partial<HistoryEntry>
+  return [entry.step, entry.progress, entry.matrix].every(
+    (field) => field !== null && typeof field === 'object' && !Array.isArray(field),
+  )
+}
+
 export function loadTestState(): StoredTestState | null {
   if (!isBrowser()) return null
   try {
@@ -44,7 +52,11 @@ export function loadTestState(): StoredTestState | null {
     const parsed = JSON.parse(raw) as Partial<StoredTestState> | null
     if (!parsed || typeof parsed.sessionId !== 'string' || !parsed.step) return null
     // Неполная история не должна ломать экран или терять ID для восстановления.
-    return { ...parsed, history: Array.isArray(parsed.history) ? parsed.history : [] } as StoredTestState
+    // Частично повреждённый стек нельзя склеивать: это меняет порядок «Назад».
+    const history = Array.isArray(parsed.history) && parsed.history.every(hasSnapshotFields)
+      ? parsed.history
+      : []
+    return { ...parsed, history } as StoredTestState
   } catch {
     return null
   }
