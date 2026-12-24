@@ -23,7 +23,10 @@ const snapshot = {
 }
 const last = { sessionId: '00000000-0000-4000-8000-000000000002', type: 3 }
 storage.saveLastTestResult(last)
-for (const history of [undefined, null, 'broken', {}]) {
+for (const history of [undefined, null, 'broken', {}, [null], [42], [{}],
+  [{ step: { kind: 'ready' }, progress: snapshot.progress }],
+  [{ step: [], progress: snapshot.progress, matrix: snapshot.matrix }],
+  [{ step: { kind: 'ready' }, progress: snapshot.progress, matrix: snapshot.matrix }, null]]) {
   storage.saveTestState({ ...snapshot, history })
   const before = [...values.entries()]
   const restored = plain(storage.loadTestState())
