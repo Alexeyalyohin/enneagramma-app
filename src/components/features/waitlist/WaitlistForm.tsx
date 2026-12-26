@@ -58,9 +58,11 @@ export function WaitlistForm({ onSubmitted }: WaitlistFormProps) {
     control,
     register,
     handleSubmit,
+    setFocus,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
+    shouldFocusError: false,
     defaultValues: { phone: '', email: '', fullName: '', tier: 'self', consent: false },
   })
 
@@ -87,6 +89,10 @@ export function WaitlistForm({ onSubmitted }: WaitlistFormProps) {
     }
 
     onSubmitted(result.data)
+  }, (invalid) => {
+    // Controller registers the phone after the plain inputs, despite its position on screen.
+    const first = (['phone', 'email', 'fullName'] as const).find((name) => invalid[name])
+    if (first) setFocus(first)
   })
 
   return (
