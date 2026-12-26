@@ -44,6 +44,16 @@ async function main() {
   const { WaitlistForm } = load('src/components/features/waitlist/WaitlistForm.tsx')
   const render = () => renderToStaticMarkup(React.createElement(WaitlistForm, { onSubmitted() { throw Error('Must not submit') } }))
   const clean = render()
+  const { zPhoneRu } = load('src/lib/phone.ts')
+  const checkPhone = async phone => (await resolver({ ...defaults, phone }, {}, { shouldUseNativeValidation: false })).errors.phone
+  for (const phone of ['+7 (999) 000-00-0', ' +7999000000 ', '+1 999 000 000']) {
+    assert(await checkPhone(phone), 'The form must reject ' + phone)
+    assert(!zPhoneRu.safeParse(phone).success, 'The API must reject ' + phone)
+  }
+  for (const phone of ['+7 (999) 000-00-00', '8 (999) 000-00-00', '9990000000']) {
+    assert.equal(await checkPhone(phone), undefined)
+    assert.equal(zPhoneRu.parse(phone), '+79990000000')
+  }
   const group = clean.match(/<[^>]+role="radiogroup"[^>]*>/)[0]
   assert.equal(attr(group, 'aria-labelledby'), 'waitlist-tier-label')
   byId(clean, 'waitlist-tier-label')
