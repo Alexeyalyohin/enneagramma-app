@@ -21,6 +21,8 @@ export const E164_RU_REGEX = /^\+7\d{10}$/
  */
 export function normalizePhoneE164(input: string): string {
   const digits = input.replace(/\D/g, '')
+  // Явный код страны уже включён. Не дописываем +7 к неполному номеру.
+  if (input.trimStart().startsWith('+')) return `+${digits}`
   if (digits.length === 0) return ''
 
   // 8XXXXXXXXXX → 7XXXXXXXXXX (российская «восьмёрка»)
