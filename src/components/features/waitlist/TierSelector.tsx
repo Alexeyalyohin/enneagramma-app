@@ -29,7 +29,7 @@ export function TierSelector({ labelledBy, value, onChange, disabled }: TierSele
       value={value}
       onValueChange={(next) => onChange(next as WaitlistTier)}
       disabled={disabled}
-      className="gap-3"
+      className="min-w-0 grid-cols-1 gap-3"
     >
       {TIERS.map((tier) => (
         <Label
