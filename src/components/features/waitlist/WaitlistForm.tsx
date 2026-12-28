@@ -167,7 +167,7 @@ export function WaitlistForm({ onSubmitted }: WaitlistFormProps) {
         </Alert>
       )}
 
-      <Button type="submit" disabled={!consentChecked || submitting} className="w-full sm:w-auto">
+      <Button type="submit" disabled={!consentChecked || submitting} className="h-auto min-h-8 w-full whitespace-normal sm:w-auto">
         {submitting ? (
           <>
             <LoaderCircle className="animate-spin" aria-hidden="true" />

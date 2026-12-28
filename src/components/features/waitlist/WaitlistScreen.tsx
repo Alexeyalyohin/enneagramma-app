@@ -9,7 +9,7 @@ export function WaitlistScreen() {
   const [submitted, setSubmitted] = useState<WaitlistSubmitResult | null>(null)
 
   return (
-    <div className="mx-auto flex w-full max-w-[640px] flex-col gap-6 px-4 py-10 sm:py-14">
+    <div className="mx-auto flex w-full [overflow-wrap:anywhere] max-w-[640px] flex-col gap-6 px-4 py-10 sm:py-14">
       <div>
         <h1 className="text-2xl font-medium text-foreground sm:text-3xl">Лист ожидания сертификации</h1>
         <p className="mt-1 text-sm text-muted-foreground">
