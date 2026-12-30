@@ -1,0 +1,5 @@
+/* Keep the focus indicator visible at the bottom edge of the iframe. */
+.start:focus-visible {
+  outline: 2px solid #0d0d12;
+  outline-offset: -4px;
+}
