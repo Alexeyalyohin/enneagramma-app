@@ -49,6 +49,13 @@ function borderColor(markup, slot) {
 const surfaces = { background: tokens.background, card: tokens.card,
   telegram: blend(tokens.primary, tokens.background, 0.05) }
 const checks = []
+const { Alert, AlertDescription } = load('src/components/ui/alert.tsx')
+const alertMarkup = renderToStaticMarkup(React.createElement(Alert, { variant: 'destructive' },
+  React.createElement(AlertDescription, null, 'Error')))
+const descriptionColor = alertMarkup.match(/\*:data-\[slot=alert-description\]:text-destructive(?:\/(\d+))?(?=\s|")/)
+assert(descriptionColor && alertMarkup.includes('bg-card') && alertMarkup.includes('data-slot="alert-description"'))
+const errorText = blend(tokens.destructive, tokens.card, Number(descriptionColor[1] ?? 100) / 100)
+checks.push({ name: 'error-description/card', ratio: contrast(errorText, tokens.card), minimum: 4.5 })
 for (const [surface, background] of Object.entries(surfaces)) {
   for (const token of ['foreground', 'muted-foreground', 'primary']) {
     checks.push({ name: `${token}/${surface}`, ratio: contrast(tokens[token], background), minimum: 4.5 })
