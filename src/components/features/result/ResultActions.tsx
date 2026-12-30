@@ -28,7 +28,7 @@ export function ResultActions({ sessionId, onRetest }: ResultActionsProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-3 [&>*]:h-auto [&>*]:min-h-11 [&>*]:max-w-full [&>*]:py-2 [&>*]:whitespace-normal">
         <Button type="button" variant="outline" size="lg" onClick={copyResultLink}>
           Скопировать ссылку
         </Button>
