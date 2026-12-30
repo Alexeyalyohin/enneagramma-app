@@ -29,7 +29,7 @@ export function AlternativeTypeSwitch({
         type="button"
         variant="outline"
         onClick={onToggle}
-        className="w-full justify-center whitespace-normal sm:w-auto"
+        className="h-auto min-h-11 w-full justify-center py-2 whitespace-normal sm:w-auto"
       >
         {viewing ? `Вернуться к типу ${primaryType}` : `Посмотреть описание типа ${alternativeType}`}
       </Button>

@@ -94,7 +94,7 @@ export function TelegramCTA({ sessionId, selectedType }: TelegramCTAProps) {
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-primary/30 bg-primary/5 p-5 sm:p-6">
+    <div className="flex flex-col gap-4 rounded-xl border border-primary/30 bg-primary/5 p-[min(1.25rem,5vw)] sm:p-6">
       <div>
         <p className="text-lg font-semibold text-foreground">Получи полный разбор в Telegram</p>
         <p className="text-sm text-muted-foreground">
@@ -120,7 +120,7 @@ export function TelegramCTA({ sessionId, selectedType }: TelegramCTAProps) {
             href="https://enneagramma.one/policy"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+            className="inline-flex min-h-6 items-center text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
           >
             Политика конфиденциальности
           </a>

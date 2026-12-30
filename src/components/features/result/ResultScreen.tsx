@@ -110,7 +110,7 @@ export function ResultScreen({ sessionId }: ResultScreenProps) {
   const portraitDisagrees = typeof data.portrait_type === 'number' && data.portrait_type !== data.type
 
   return (
-    <div className="mx-auto flex w-full max-w-180 flex-col gap-6 px-4 py-10 sm:py-14">
+    <div className="mx-auto flex w-full max-w-180 flex-col gap-6 px-4 py-10 wrap-anywhere sm:py-14">
       {showingAlternative && alternative ? (
         <TypePortraitHeader title={alternative.title} shortSummary={alternative.short_summary} />
       ) : (
@@ -170,7 +170,7 @@ export function ResultScreen({ sessionId }: ResultScreenProps) {
       {/* Чертёж-интерфейса-Эннеаграмма.md, «Тест (результат)»: выход для тех,
           кто не готов оставить контакт — доступен всегда, без формы. Внешняя
           ссылка: главная живёт на Tilda (enneagramma.one), не в этом приложении. */}
-      <nav aria-label="Ссылки сайта" className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
+      <nav aria-label="Ссылки сайта" className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center">
         <a href="https://enneagramma.one" target="_top" className="underline-offset-4 hover:underline">
           Вернуться на главную
         </a>

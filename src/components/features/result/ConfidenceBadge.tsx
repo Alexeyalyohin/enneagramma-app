@@ -11,7 +11,7 @@ export function ConfidenceBadge({ borderline, runnerUp }: ConfidenceBadgeProps) 
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Badge variant="outline" className="h-6 px-2.5 text-xs">
+      <Badge variant="outline" className="h-auto min-h-6 max-w-full px-2.5 text-center text-xs whitespace-normal">
         Пограничный результат
       </Badge>
       <span className="text-xs text-muted-foreground">
