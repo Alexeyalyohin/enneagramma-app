@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import type { LastTestResult } from '@/lib/test/storage'
+import styles from './TestIntro.module.css'
 
 interface TestIntroProps {
   onStart: () => void
@@ -41,7 +42,7 @@ export function TestIntro({ onStart, lastResult }: TestIntroProps) {
         <li>Если завис между двумя — бери тот, который срабатывает первым, до того как ты подумал.</li>
         <li>Сначала 15 основных вопросов. Затем могут быть уточнения, а в конце будет выбор из двух описаний.</li>
       </ul>
-      <Button onClick={onStart} className="w-full sm:w-auto">
+      <Button onClick={onStart} className={`w-full sm:w-auto ${styles.start}`}>
         Начать
       </Button>
     </div>
